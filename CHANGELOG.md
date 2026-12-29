@@ -1,0 +1,32 @@
+# Changelog
+
+## 1.0.0-rc.5
+
+- Ship the instructions, examples and agent prompts in English. Use the repository or a versioned download to install the skill.
+
+## 1.0.0-rc.4
+
+- Require full option names. Identify invalid tables by role and row. Keep file names and invalid example limits out of validation messages.
+
+## 1.0.0-rc.3
+
+### Changed
+
+- Hide URL examples, entry addresses and simulated pairs by default. Request routes with `--details` or a positive `--limit`.
+
+## 1.0.0-rc.2
+
+### Changed
+
+- Reject malformed host and port keys before calculating paths. Add a read-only placement query for repeated links, blank labels including linked images, and redirects. Distinguish placement counts from unique routes.
+- Choose search engines from the requested market and page language independently of the conversation language.
+
+## 1.0.0-rc.1
+
+### Added
+
+- Audit the shortest path from a chosen entrance and repeat the calculation inside a section or language.
+- Identify isolated groups even when each page has an incoming link. Keep untested destinations separate from missing routes.
+- Test proposed links and removals against a list of priority URLs without changing the site.
+- Use normalized CSV or TSV tables or a saved OpenLinx schema 1 crawl with the same offline Python analyzer.
+- Plan menus, pagination and contextual links from a mockup. Work through the cases and a runnable shop example.

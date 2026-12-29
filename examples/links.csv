@@ -1,0 +1,5 @@
+source,target,type
+https://shop.example/,https://shop.example/old,hyperlink
+https://shop.example/,https://shop.example/sale,other
+https://shop.example/sale,https://shop.example/sale/boot,hyperlink
+https://shop.example/sale/boot,https://shop.example/sale,hyperlink

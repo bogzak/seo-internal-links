@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO Internal Links"
+  short_description: "Check internal links and paths to priority pages"
+  default_prompt: "Use $seo-internal-links to find gaps in navigation and suggest links to priority pages."

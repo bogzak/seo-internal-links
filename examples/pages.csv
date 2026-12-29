@@ -1,0 +1,6 @@
+url,status,parsed,redirect_to
+https://shop.example/,200,1,
+https://shop.example/old,301,0,https://shop.example/boots
+https://shop.example/boots,200,1,
+https://shop.example/sale,200,1,
+https://shop.example/sale/boot,200,1,
