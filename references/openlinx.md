@@ -63,6 +63,8 @@ WHERE t.id=3
 ORDER BY s.id, l.ordinal
 ```
 
+Compare `followed` for each occurrence with actual target requests. A link from a nofollow page can have `followed=0` while a second page leads to a 200 for the same target. Another link can have `followed=1` while robots.txt prevents the request. Count a shared GET once. Keep the two source decisions separate. Check the original link and selected item before treating two destinations as the same after parameter removal.
+
 The trace includes all recorded link types. To count direct navigation sources, apply the hyperlink, scope and source filters below to the whole result before counting distinct source IDs per target. A canonical declaration or a self-link does not supply a route. To check whether each source is reachable from an entrance, use the graph.
 
 To spot repeated placements, group by destination, estimated block and anchor. Follow up on a representative set of actual source pages. The same source can occur in multiple groups. Never sum `source_pages` across groups for a distinct source count.

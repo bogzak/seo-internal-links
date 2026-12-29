@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.8
+
+- Separate the follow decision on each link from requests to a shared or robots-blocked target. Compare the selected item before combining normalized links.
+- Explain how to replace a manual installation without retaining files from older versions.
+
 ## 1.0.0-rc.7
 
 - Compare click depth and direct sources before and after a link edit, even when every product retains a path.
