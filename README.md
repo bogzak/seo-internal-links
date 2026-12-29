@@ -1,8 +1,8 @@
 # SEO Internal Links
 
-**Which pages can a visitor actually reach?** This Agent Skill audits internal links for Google and Yandex, tests proposed navigation changes and turns the findings into fixes a developer can verify. Start with a mockup, a crawler export or a saved OpenLinx crawl.
+**Which pages can a visitor actually reach?** This Agent Skill audits internal links for Google and Yandex, tests proposed navigation changes and turns the findings into fixes a developer can verify. Start with a mockup, a crawler export or a saved [OpenLinx crawl](https://github.com/openlinx/openlinx/blob/main/docs/quickstart.md).
 
-[Try the example](#try-the-example) · [Install](#install) · [More cases](examples/english.md) · [Sources](references/search-guidance.md)
+[Try the example](#try-the-example) · [Install](#install) · [More cases](examples/english.md) · [Sources](references/search-guidance.md) · [Browse all SEO skills for Google and Yandex](https://github.com/bogzak/seo-skills)
 
 ## A missed sale
 
