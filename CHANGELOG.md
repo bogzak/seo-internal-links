@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.9
+
+- Trace the original Location, the recorded target and browser navigation separately. Check a 200 response for a timed redirect or reload before closing a broken route.
+- Add a read-only OpenLinx query for ordered Refresh fields, recorded links and Page data.
+
 ## 1.0.0-rc.8
 
 - Separate the follow decision on each link from requests to a shared or robots-blocked target. Compare the selected item before combining normalized links.

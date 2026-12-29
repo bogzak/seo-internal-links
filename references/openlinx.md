@@ -82,3 +82,57 @@ ORDER BY source_pages DESC, occurrences DESC, t.id, l.link_position, l.anchor_te
 ```
 
 `content` can be a menu without semantic wrappers. `anchor_text` can come from an image alt. Treat NULL as unavailable and an empty string as a reason to inspect the control. Check a representative source in raw HTML, the initial rendered DOM and after interaction. The database alone cannot show the wording around an anchor or its visual prominence.
+
+## Does the visitor stay on the page?
+
+Check the entrance, each intermediate page and the destination. For a 3xx, compare the raw `redirect_location` with the normalized `http_next`. A stripped parameter can change the selected item. For a 200, look for a timed transition or reload. Run this query on a complete rc1 file. Keep paths, parameters and header values private.
+
+```sql
+WITH routes AS (
+  SELECT u.url, u.fetch_state, u.status_code, u.redirect_location, d.url AS http_next,
+         u.in_redirect_loop, u.parsed, u.parse_error, u.body_truncated,
+         p.url_id IS NOT NULL AS has_page, p.indexability_status,
+         p.redirect_type, p.redirect_url, p.meta_refresh,
+         CASE WHEN u.status_code IS NOT NULL AND json_valid(r.headers) THEN
+           CASE WHEN json_type(r.headers)='array' THEN (
+             SELECT CASE WHEN count(*)=count(pair)
+                         THEN json_group_array(json_extract(pair,'$[1]'))
+                              FILTER (WHERE lower(json_extract(pair,'$[0]'))='refresh') END
+             FROM (
+               SELECT CASE WHEN h.type='array' THEN
+                        CASE WHEN json_array_length(h.value)=2
+                              AND json_type(h.value,'$[0]')='text'
+                              AND json_type(h.value,'$[1]')='text' THEN h.value END
+                      END AS pair
+               FROM json_each(r.headers) h
+               ORDER BY h.key
+             )
+           ) END
+         END AS refresh_headers,
+         (SELECT json_group_array(json_object('type',kind,'ordinal',pos,'url',target))
+          FROM (
+            SELECT l.type AS kind, l.ordinal AS pos, t.url AS target
+            FROM links l LEFT JOIN urls t ON t.id=l.target_url_id
+            WHERE l.source_url_id=u.id AND l.type IN ('http_refresh','meta_refresh')
+            ORDER BY l.ordinal
+          )) AS refresh_links
+  FROM urls u LEFT JOIN urls d ON d.id=u.redirect_url_id
+  LEFT JOIN pages p ON p.url_id=u.id
+  LEFT JOIN response_headers r ON r.url_id=u.id
+  WHERE u.is_internal=1
+)
+SELECT routes.*,
+       CASE WHEN refresh_headers<>'[]' OR refresh_links<>'[]' OR meta_refresh IS NOT NULL
+                  OR redirect_type IN ('http_refresh','meta_refresh') THEN 'review'
+            WHEN refresh_headers IS NULL OR status_code IS NOT 200 OR fetch_state IS NOT 'fetched'
+                  OR parsed IS NOT 1 OR has_page=0 OR parse_error IS NOT NULL
+                  OR body_truncated IS NOT 0 THEN 'unknown'
+            ELSE 'not_recorded' END AS refresh_check
+FROM routes ORDER BY url
+```
+
+- `review` means a saved field, link or Page warrants inspection. Compare the ordered HTTP fields with the original HTML, including repeated declarations. An interval without a destination can reload the same URL. Even an invalid field can appear here.
+- `unknown` means this row lacks a complete 200 observation. Follow HTTP redirects separately. If a column is missing, obtain a compatible copy or inspect the original responses.
+- `not_recorded` means these fields contain no indication on a parsed 200. Check the original HTML for a `<noscript>` fallback and test with scripting disabled when relevant. Scripts and user actions can also cause navigation.
+
+The Page can store a selected target. A blank first meta declaration can leave this target empty even when a later declaration produced a link. A `noindex` reason can coexist with a redirect. In a local test the header named one destination after a second, the HTML named another immediately, and the browser requested the second URL. Check actual requests, elapsed time and the intended action. Stop after a repeated step. Keep automatic transitions out of hyperlink counts.

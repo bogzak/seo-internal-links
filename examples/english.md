@@ -39,3 +39,11 @@ Confirm that the two pages are equivalent, then fix the template generating the 
 > The menu, an image and a mobile icon on one page link to `/old`. The image's alt is “Boots”. The icon has an accessible name but the export gives it an empty anchor. The target redirects permanently to the same collection at `/boots`.
 
 **Three placements, one pair.** Check whether the template shares a URL setting. Update it once where possible. Retain the useful controls and verify the image label and the mobile icon in context. Recheck three direct links, one destination and the mobile action.
+
+## The item page returns 200. Why does it send me back?
+
+> Both listings link to `/old`. The report shows a 302 to `/item` and a parsed 200 there. It lists no HTTP redirect loop. Can we close the ticket?
+
+**Keep it open.** The 200 response carries `Refresh: 0;url=/old`. A browser requests `/old` again. Stop the trace at that request. The HTTP chain and the subsequent navigation explain the same broken route. Check the response template with the owner. If the return is unintended, remove it and verify that both listings let someone select the intended variant and complete the action.
+
+A second response might carry just `Refresh: 1`. There is no different destination to record. Test for a reload and loss of the visitor's selection before declaring the page usable.
