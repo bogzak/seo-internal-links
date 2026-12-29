@@ -57,7 +57,7 @@ To use instructions in a chat, attach the single Markdown edition. It includes t
 |---|---|---|
 | Catalog mockup | “We have a Load more button. How should the next page work?” | [A template requirement](references/placements.md) with a fallback and a last-page test |
 | Two crawler exports, pages and links | “Which products can only be reached by leaving this category?” | [Field mapping](references/exports.md), paths, coverage limitations and a proposed fix |
-| Published URL list and a crawl | “Which products disappear if we remove this menu entry?” | [A comparison](references/reachability.md) of gained and lost targets. An inventory alone cannot establish a path |
+| Published URL list and a crawl | “Which products disappear or take more clicks if we remove this menu entry?” | [Compare paths and direct sources](references/reachability.md#test-a-proposed-navigation-change) for the same targets, including those still reachable. An inventory alone cannot establish a path |
 | OpenLinx SQLite, schema 1 | “Which pages point to this 404? Is it a normal link or a language annotation?” | [A read-only lookup](references/openlinx.md) of source, block, link type and response |
 
 Provide the intended entrance, target audience, search engine and any exceptions you know. For a section-only test, list the allowed intermediate pages separately from the target products. A link counts as one click and an HTTP redirect adds zero. These are structural distances. Search index membership, actual clicks and visibility after JavaScript runs require separate evidence.

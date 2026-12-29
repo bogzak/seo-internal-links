@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.7
+
+- Compare click depth and direct sources before and after a link edit, even when every product retains a path.
+- Show routes to matched inventory URLs with partial, failed or unknown responses separately from fully parsed 200s. The default summary still hides URLs.
+
 ## 1.0.0-rc.6
 
 - Check for more link placements with the OpenLinx row limit. Read successive batches before counting distinct sources or reporting a missing link.

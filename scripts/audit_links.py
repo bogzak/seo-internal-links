@@ -58,7 +58,7 @@ def page_state(row):
     return "parsed_200"
 
 
-def traverse(entries, edges, redirects, followed_only=False, omit=None, within=None):
+def traverse(entries, edges, redirects, followed_only=False, within=None):
     """0–1 BFS. Zero-cost redirects go to the front, hyperlinks to the back."""
     distance = dict.fromkeys(entries, 0)
     parent = {}
@@ -79,8 +79,6 @@ def traverse(entries, edges, redirects, followed_only=False, omit=None, within=N
             pending.appendleft(target)
         for target, followed in edges.get(source, {}).items():
             if within is not None and target not in within:
-                continue
-            if omit and (source, target) in omit:
                 continue
             if followed_only and not followed:
                 continue
@@ -133,25 +131,42 @@ def entry_report(start, rows, states, redirects):
             "terminal_url": rows[current]["url"], "terminal_state": terminal_state}
 
 
-def simulate(entries, edges, redirects, ids, states, omit, add):
+def edited_edges(edges, ids, states, omit, add):
+    """Copy only edited source lists. Traversal and source counts must see the same graph."""
     removed = {(ids.get(s), ids.get(t)) for s, t in omit or ()}
     if any(t not in edges.get(s, {}) for s, t in removed):
         raise ValueError("each --omit-edge must match an observed in-scope hyperlink pair")
-    proposed = set()
-    additions = defaultdict(dict)
+    proposed = {}
     for src_url, dst_url in add or ():
         source, target = ids.get(src_url), ids.get(dst_url)
         if states.get(source) != "parsed_200" or states.get(target) != "parsed_200":
             raise ValueError("--add-edge requires two fully parsed, in-scope HTTP 200 URLs")
         if source == target or target in edges.get(source, {}):
             raise ValueError("--add-edge must be a new hyperlink between different URLs")
-        proposed.add((source, target))
-        additions[source][target] = True
+        proposed[source, target] = True
     modified = edges.copy()
-    for source, links in additions.items():
-        modified[source] = {**edges.get(source, {}), **links}
-    depth, parent = traverse(entries, modified, redirects, omit=removed)
-    return depth, parent, proposed
+    for source in {s for s, _ in removed} | {s for s, _ in proposed}:
+        modified[source] = edges.get(source, {}).copy()
+    for source, target in removed:
+        del modified[source][target]
+    for source, target in proposed:
+        modified[source][target] = True
+    return modified, removed, proposed
+
+
+def path_change(before, after):
+    if before is None:
+        return "gained" if after is not None else "no_path"
+    if after is None:
+        return "lost"
+    if after == before:
+        return "same_depth"
+    return "longer" if after > before else "shorter"
+
+
+def source_counts(edges, reachable=None):
+    return Counter(t for s, targets in edges.items()
+                   if reachable is None or s in reachable for t in targets)
 
 
 def table(path, label, required):
@@ -280,7 +295,7 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
     usable = all(e["terminal_state"] == "parsed_200" for e in entry_info)
     if not usable and (omit or add or within):
         raise ValueError("check entry terminal states before simulating or restricting paths")
-    incoming = Counter(t for links in edges.values() for t in links)
+    incoming = source_counts(edges)
 
     depth, parent = traverse(starts, edges, redirects)
     policy = traverse(starts, edges, redirects, followed_only=True)[0] if db is not None else None
@@ -300,17 +315,22 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
                        "inventory_parsed_200": Counter() if inventory is not None else None}
     simulation = None
     if omit or add:
-        simulated, sim_parent, proposed = simulate(starts, edges, redirects, ids, states, omit, add)
-        simulation = {"removed_count": len({tuple(pair) for pair in omit or ()}),
-                      "added_count": len(proposed), "losses": {}, "gains": {}}
+        modified, removed, proposed = edited_edges(edges, ids, states, omit, add)
+        simulated, sim_parent = traverse(starts, modified, redirects)
+        simulation = {"removed_count": len(removed), "added_count": len(proposed),
+                      "losses": {}, "gains": {}, "depth_changes": {},
+                      "inventory_paths": {} if inventory is not None else None,
+                      "inventory_clicks": None}
         if limit:
             simulation.update(removed_pairs=omit or [], added_pairs=add or [])
-    live_sources = Counter(t for s in edges if s in depth for t in edges[s])
+            sim_incoming = source_counts(modified)
+            sim_live = source_counts(modified, simulated)
+    live_sources = source_counts(edges, depth)
     redirect_targets = {t for s, t in redirects.items() if s in depth}
     groups = {}
     checks = {}
 
-    def record(bucket, key, i=None, url=None):
+    def record(bucket, key, i=None, url=None, *, compare=False):
         section = bucket.setdefault(key, {"total": 0, "examples": []})
         section["total"] += 1
         if len(section["examples"]) >= limit:
@@ -329,9 +349,12 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
         if restriction:
             example["within_set"] = i in allowed
             example["within_clicks"] = restricted.get(i)
-        if simulation and bucket is simulation["gains"]:
-            example["simulated_clicks"] = simulated[i]
-            example["simulated_route"] = path_to(i, sim_parent, rows, proposed)
+        if compare:
+            example.update(simulated_clicks=simulated.get(i),
+                           simulated_direct_sources=sim_incoming[i],
+                           simulated_reachable_direct_sources=sim_live[i])
+            if i in simulated:
+                example["simulated_route"] = path_to(i, sim_parent, rows, proposed)
         if i in redirects:
             example["redirect_to"] = rows[redirects[i]]["url"]
         section["examples"].append(example)
@@ -347,11 +370,15 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
                 outcome = "unresolved" if state == "redirect" else state
                 record(groups, "via_redirect_" + outcome, i)
             continue
-        if simulation and (i in depth) != (i in simulated):
-            category, prefix = ("losses", "lost") if i in depth else ("gains", "gained")
-            record(simulation[category], prefix + "_parsed_200", i)
-            if inventory and rows[i]["url"] in inventory:
-                record(simulation[category], prefix + "_inventory_parsed_200", i)
+        if simulation:
+            change = path_change(depth.get(i), simulated.get(i))
+            if change in ("lost", "gained"):
+                category = "losses" if change == "lost" else "gains"
+                record(simulation[category], change + "_parsed_200", i, compare=True)
+                if inventory and rows[i]["url"] in inventory:
+                    record(simulation[category], change + "_inventory_parsed_200", i, compare=True)
+            elif change in ("longer", "shorter"):
+                record(simulation["depth_changes"], change + "_parsed_200", i, compare=True)
         if restriction and inventory and rows[i]["url"] in inventory:
             if i not in allowed:
                 status = "outside_set"
@@ -391,6 +418,8 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
     if inventory is not None:
         if restriction:
             restriction["inventory_clicks"] = inventory_clicks(restricted)
+        if simulation:
+            simulation["inventory_clicks"] = inventory_clicks(simulated)
         for url in sorted(inventory):
             i = ids.get(url)
             if i is None:
@@ -404,6 +433,9 @@ def analyze(rows, edges, crawl, coverage, entries, inventory, limit, omit, add, 
             else:
                 key = "reached" if i in depth else "no_path"
             record(checks, key, i, url)
+            if simulation and i is not None:
+                change = path_change(depth.get(i), simulated.get(i))
+                record(simulation["inventory_paths"], change, i, compare=True)
 
     return {
         "crawl": crawl,

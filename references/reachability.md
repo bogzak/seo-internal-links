@@ -53,6 +53,20 @@ python3 -I -B "$ROOT/scripts/audit_links.py" "$DB" --entry https://shop.example/
 
 Lists contain one exact absolute URL per line in UTF-8. Preserve encoding, query and trailing slash. Supply `--within` only for a separate restricted comparison. The default output omits URLs, proposed pairs and route examples. Use `--details` in a private workspace for URLs and up to five examples per group. An explicit positive `--limit N` requests details with N examples per group. Zero suppresses addresses even with `--details`. Neither option changes totals. Keep inputs and command history private.
 
-- `inventory` partitions the unique targets. Use **`inventory_clicks`** and **`within.inventory_clicks`** for target depths, never the examples or the site-wide histogram. `within.inventory_parsed_200` distinguishes `requires_exit` from targets outside the set. Check unmatched section URLs and `entry_responses_parsed` first.
+- `inventory` partitions the unique targets by state. **`inventory_clicks`** and **`within.inventory_clicks`** count only reachable, fully parsed HTTP 200 targets. A linked 206 can have a path and still be absent from both histograms. Check its `clicks` and `route` in the relevant inventory example. Narrow the inventory to that exact URL if examples are capped. `within.inventory_parsed_200` separates detours from targets outside the set. Check unmatched section URLs and `entry_responses_parsed` first.
 - `groups.linked_http_404` counts distinct 404 URLs linked directly from reachable pages. `groups.via_redirect_http_404` counts distinct 404 destinations of reachable redirects. They can overlap. An example route shows one shortest path. Trace the relevant source separately if there are alternatives. `via_redirect_not_checked` means the destination lacks a response in the tables. `groups.redirect_loop` counts reachable URLs in loops, not the number of loops. Inspect `redirect_to` to confirm the cycle.
-- For a proposed change, test `--omit-edge FROM TO` (all hyperlinks for that pair) or `--add-edge FROM TO` (new pair of parsed 200s). Use the requested target before a redirect. Compare inventory gains and losses separately from all pages. Simulations use the full graph, measure reachability changes only and do not modify the site. To claim dependence on one link, verify loss of every alternate route. Confirm the result with a fresh crawl.
+
+## Test a proposed navigation change
+
+Use `--omit-edge FROM TO` to remove **every** hyperlink for a pair. Removing 49 of 50 buttons leaves the pair in place. Use `--add-edge FROM TO` for a new pair of fully parsed 200s. Specify the requested URL before a redirect. Repeat options to model a combined edit. The simulation uses the full graph. The separate `--within` comparison uses the original links.
+
+| Under `simulation` | What to check |
+|---|---|
+| `gains`, `losses` | Fully parsed 200s gaining or losing all routes, with the inventory subset counted separately. |
+| `depth_changes` | `longer_parsed_200` and `shorter_parsed_200` count fully parsed 200s still reachable after the edit. Two pages can trade places while the depth totals stay identical. |
+| `inventory_clicks` | Proposed histogram for reachable, fully parsed 200 targets. Compare with the original top-level histogram. |
+| `inventory_paths` | One outcome per matched in-scope inventory URL, including redirects, partial responses and untested endpoints. Check `longer`, `shorter`, `same_depth`, `gained`, `lost` and `no_path` (neither graph). For unmatched keys see the original `inventory`. Both simulation inventory fields are null without a list. |
+
+With details enabled, compare `clicks`, `route`, `direct_sources` and `reachable_direct_sources` to the corresponding `simulated_` fields. A missing route gives null clicks. Zero clicks can mean an entry or an HTTP redirect from it. A route can still take one click after losing its last direct link if another link goes through a redirect. Check the actual chain and destination.
+
+This tests structural routes with the observed responses held fixed. Follow policy, new downloads and search visibility are outside the prediction. Confirm the intended pair and alternatives with a comparable fresh crawl and test the visitor's task.
