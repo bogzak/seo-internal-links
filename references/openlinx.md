@@ -44,7 +44,9 @@ The `groups` overlap. Missing groups have zero matching rows. Do not sum groups 
 
 ## Trace the cause
 
-Run a single read-only SELECT per `linx sql --crawl ID --file report.sql` or use the same SELECT against the file. Find URL IDs with `SELECT id,url FROM urls WHERE in_scope=1 ORDER BY id LIMIT 50` or a parameterized lookup. Replace `3` with the destination ID. Use `s.id` for outgoing links. A returned `http_next` is one hop only. Use `SELECT id,url,status_code,redirect_url_id,in_redirect_loop,skip_reason FROM urls WHERE id=3` for subsequent hops.
+Run one read-only SELECT with `linx sql --crawl ID --file report.sql --limit 50` or query the file directly. A fixed SQL `LIMIT 50` can hide the second source of a link even when the CLI reports `truncated=false`. When `truncated=true`, append `LIMIT -1 OFFSET 50` to the ordered query for the next batch. Set the offset to the total number of rows already read (50, 100, 150, …) and repeat on the same completed crawl until the result is complete. If you stop early, label the sample and leave absence and unique-source claims open. The separate `audit_links.py --limit` controls examples.
+
+Find URL IDs with `SELECT id,url FROM urls WHERE in_scope=1 ORDER BY id` or a parameterized lookup. Replace `3` with the destination ID. Use `s.id` for outgoing links. A returned `http_next` is one hop only. Use `SELECT id,url,status_code,redirect_url_id,in_redirect_loop,skip_reason FROM urls WHERE id=3` for subsequent hops.
 
 ```sql
 SELECT s.url AS source, t.url AS target, l.type, l.ordinal,
@@ -58,10 +60,12 @@ LEFT JOIN urls d ON d.id=t.redirect_url_id
 LEFT JOIN pages p ON p.url_id=s.id
 LEFT JOIN pages q ON q.url_id=t.id
 WHERE t.id=3
-ORDER BY s.id, l.ordinal LIMIT 50
+ORDER BY s.id, l.ordinal
 ```
 
-To spot repeated placements, group by destination, estimated block and anchor. Follow up on a representative set of actual source pages. The same source can occur in multiple groups.
+The trace includes all recorded link types. To count direct navigation sources, apply the hyperlink, scope and source filters below to the whole result before counting distinct source IDs per target. A canonical declaration or a self-link does not supply a route. To check whether each source is reachable from an entrance, use the graph.
+
+To spot repeated placements, group by destination, estimated block and anchor. Follow up on a representative set of actual source pages. The same source can occur in multiple groups. Never sum `source_pages` across groups for a distinct source count.
 
 ```sql
 SELECT t.id, t.url, l.link_position, l.anchor_text,
@@ -73,7 +77,6 @@ WHERE l.type='hyperlink' AND s.id<>t.id
   AND s.status_code=200 AND s.parsed=1
 GROUP BY t.id, t.url, l.link_position, l.anchor_text
 ORDER BY source_pages DESC, occurrences DESC, t.id, l.link_position, l.anchor_text
-LIMIT 50
 ```
 
 `content` can be a menu without semantic wrappers. `anchor_text` can come from an image alt. Treat NULL as unavailable and an empty string as a reason to inspect the control. Check a representative source in raw HTML, the initial rendered DOM and after interaction. The database alone cannot show the wording around an anchor or its visual prominence.

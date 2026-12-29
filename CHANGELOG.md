@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.6
+
+- Check for more link placements with the OpenLinx row limit. Read successive batches before counting distinct sources or reporting a missing link.
+
 ## 1.0.0-rc.5
 
 - Ship the instructions, examples and agent prompts in English. Use the repository or a versioned download to install the skill.
