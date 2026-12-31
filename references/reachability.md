@@ -43,6 +43,13 @@ ORDER BY source, target, ordinal
 4. Distinguish reached, parsed without an observed path, outside scope, missing, untested, redirect and error. Verify publication and rendered navigation before declaring an orphan. With incomplete coverage report the missing path in this snapshot. Inspect controls, pagination, excluded parameters and rules for the relevant robot before proposing manual links.
 5. Give one fix per cause, the affected targets, an example route, exceptions and a retest with comparable inputs. Check the actual control and destination on representative devices. An HTTP 200 or an `indexable` label is not evidence of search index membership. Verify that separately with the search engine.
 
+## Compare two crawls
+
+- Check starting points, limits, filters, rendering and completion before interpreting missing pages. Verify their response and intended status. If the address changed, confirm the mapping before joining.
+- Split lost and added directed pairs by whether the source, the target or both fall outside the shared documents. Compare pairs with both endpoints shared. For routes, keep the same targets and recalculate first with each crawl's available intermediates, then with only shared intermediates. Show the first route that explains any difference.
+- For a disputed action, break the pair's placements down by actual page block before and after. Match the control, label and exact href including fragments against the HTML. Check the export's position label for each copy. A surviving path or a higher count cannot establish that the same action works or became easier. Retest the control and a separate route on the intended devices.
+- Before restoring a link, read what changed around it. Confirm the reader still needs that action here. For an in-page destination, verify the fragment against the target in each version. Recommend a current destination only if the task still applies.
+
 ## Optional calculation
 
 With a compatible saved SQLite crawl use the [read-only analyzer](../scripts/audit_links.py) and Python 3.10+. Replace the paths with the actual files. Set `ROOT` to the directory containing this topic's `references` and `scripts` folders.

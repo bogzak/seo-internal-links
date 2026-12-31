@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.10
+
+- Compare crawl coverage and routes through shared pages before reporting lost links.
+- Check each placement against its page block and exact destination. Before restoring a shortcut, confirm that readers still need it and that its fragment reaches the intended section.
+
 ## 1.0.0-rc.9
 
 - Trace the original Location, the recorded target and browser navigation separately. Check a 200 response for a timed redirect or reload before closing a broken route.
